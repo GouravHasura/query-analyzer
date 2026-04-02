@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Query Plan Visualizer - Dalibo PEV2</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      z-index: 9999;
+    }
+    #loading.hidden {
+      display: none;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #e5e7eb;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    iframe {
+      width: 100%;
+      height: 100vh;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div class="spinner"></div>
+  </div>
+  <iframe id="dalibo-frame" src="./dalibo.html"></iframe>
+
+  <script>
+    // Wait for the iframe to load
+    const iframe = document.getElementById('dalibo-frame');
+    const loading = document.getElementById('loading');
+
+    iframe.addEventListener('load', function() {
+      try {
+        // Get the plan data from localStorage
+        const planDataStr = localStorage.getItem('pev2_plan');
+        
+        if (planDataStr) {
+          const planData = JSON.parse(planDataStr);
+          
+          // Wait a bit for Dalibo to fully initialize
+          setTimeout(() => {
+            // Access the setPlanData function from the iframe's window
+            if (iframe.contentWindow && iframe.contentWindow.setPlanData) {
+              // Call setPlanData with the plan data
+              // setPlanData(title, planSource, planQuery)
+              iframe.contentWindow.setPlanData(
+                planData.sql || 'Query Plan',
+                JSON.stringify(planData.plan, null, 2),
+                planData.query || ''
+              );
+              
+              // Clear the loading indicator
+              loading.classList.add('hidden');
+              
+              // Optionally clear the localStorage after loading
+              // localStorage.removeItem('pev2_plan');
+            } else {
+              console.error('setPlanData function not found in Dalibo iframe');
+              loading.innerHTML = '<div style="color: red;">Error: Could not load plan visualizer</div>';
+            }
+          }, 500);
+        } else {
+          loading.innerHTML = '<div style="padding: 20px; text-align: center;"><h2>No Plan Data Found</h2><p>Please analyze a query first from the main application.</p></div>';
+        }
+      } catch (error) {
+        console.error('Error loading plan data:', error);
+        loading.innerHTML = '<div style="color: red; padding: 20px;">Error: ' + error.message + '</div>';
+      }
+    });
+  </script>
+</body>
+</html>
+
